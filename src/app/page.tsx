@@ -11,7 +11,7 @@ export default function HomePage() {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <BookOpen className="h-6 w-6 text-primary" />
-            <span className="font-semibold text-lg">ProvaFácil</span>
+            <span className="font-semibold text-lg">SuperProfa</span>
           </div>
           <div className="flex gap-2">
             <Button asChild variant="ghost">
@@ -140,7 +140,7 @@ export default function HomePage() {
       {/* Footer */}
       <footer className="border-t py-8 px-4">
         <div className="container mx-auto text-center text-sm text-muted-foreground">
-          <p>ProvaFácil - Feito com carinho para professores</p>
+          <p>SuperProfa - Feito com carinho para professores</p>
         </div>
       </footer>
     </div>

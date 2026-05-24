@@ -6,13 +6,15 @@ import { FileText, BookOpen, PlusCircle, TrendingUp } from 'lucide-react'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
-  
+
   const { data: { user } } = await supabase.auth.getUser()
-  
+
+  console.log(user);
+
   const { count: questionsCount } = await supabase
     .from('questions')
     .select('*', { count: 'exact', head: true })
-  
+
   const { count: examsCount } = await supabase
     .from('exams')
     .select('*', { count: 'exact', head: true })
