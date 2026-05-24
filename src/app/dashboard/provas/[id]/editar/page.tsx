@@ -14,7 +14,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { SUBJECTS, GRADES, QUESTION_TYPES, type Question } from '@/lib/types'
-import { Loader2, Search, GripVertical, X, ArrowLeft } from 'lucide-react'
+import { Loader2, Search, GripVertical, X, ArrowLeft, Plus } from 'lucide-react'
+import { CreateQuestionModal } from '@/components/dashboard/create-question-modal'
 import Link from 'next/link'
 
 export default function EditExamPage({
@@ -106,6 +107,11 @@ export default function EditExamPage({
 
   const handleAddQuestion = (question: Question) => {
     setSelectedQuestions([...selectedQuestions, question])
+  }
+
+  const handleNewQuestionCreated = (question: Question) => {
+    setQuestions((prev) => [question, ...prev])
+    setSelectedQuestions((prev) => [...prev, question])
   }
 
   const handleRemoveQuestion = (questionId: string) => {
@@ -379,6 +385,12 @@ export default function EditExamPage({
                   ))}
                 </SelectContent>
               </Select>
+              <CreateQuestionModal onSuccess={handleNewQuestionCreated}>
+                <Button type="button" variant="default" className="w-full sm:w-auto shrink-0">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Nova Questão
+                </Button>
+              </CreateQuestionModal>
             </div>
 
             {filteredQuestions.length > 0 ? (

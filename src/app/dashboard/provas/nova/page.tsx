@@ -13,7 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge'
 import { SUBJECTS, GRADES, QUESTION_TYPES } from '@/lib/types'
 import type { Question } from '@/lib/types'
-import { Loader2, Search, GripVertical, X } from 'lucide-react'
+import { Loader2, Search, GripVertical, X, Plus } from 'lucide-react'
+import { CreateQuestionModal } from '@/components/dashboard/create-question-modal'
 
 export default function NewExamPage() {
   const [loading, setLoading] = useState(false)
@@ -52,6 +53,13 @@ export default function NewExamPage() {
     if (data) {
       setQuestions(data)
     }
+  }
+
+  const handleNewQuestionCreated = (question: Question) => {
+    // Adiciona a nova questão ao topo do banco local
+    setQuestions((prev) => [question, ...prev])
+    // Seleciona ela automaticamente
+    setSelectedQuestions((prev) => [...prev, question.id])
   }
 
   const filteredQuestions = questions.filter((q) => {
@@ -332,6 +340,12 @@ export default function NewExamPage() {
                   ))}
                 </SelectContent>
               </Select>
+              <CreateQuestionModal onSuccess={handleNewQuestionCreated}>
+                <Button type="button" variant="default" className="w-full sm:w-auto shrink-0">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Nova Questão
+                </Button>
+              </CreateQuestionModal>
             </div>
 
             {/* Questions List */}

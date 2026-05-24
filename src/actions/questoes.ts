@@ -16,16 +16,18 @@ export async function createQuestionAction(formData: any) {
     ...formData
   }
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('questions')
     .insert(questionData)
+    .select()
+    .single()
 
   if (error) {
     return { error: 'Erro ao salvar questão: ' + error.message }
   }
 
   revalidatePath('/dashboard/questoes')
-  return { success: true }
+  return { success: true, question: data }
 }
 
 export async function updateQuestionAction(id: string, formData: any) {
