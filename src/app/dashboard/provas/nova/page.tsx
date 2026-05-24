@@ -10,7 +10,6 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
 import { SUBJECTS, GRADES, QUESTION_TYPES } from '@/lib/types'
 import type { Question } from '@/lib/types'
@@ -166,7 +165,7 @@ export default function NewExamPage() {
               <div className="space-y-2">
                 <Label htmlFor="subject">Disciplina *</Label>
                 <Select
-                  value={formData.subject}
+                  value={formData.subject || undefined}
                   onValueChange={(value) => setFormData((prev) => ({ ...prev, subject: value }))}
                 >
                   <SelectTrigger>
@@ -184,7 +183,7 @@ export default function NewExamPage() {
               <div className="space-y-2">
                 <Label htmlFor="grade">Série *</Label>
                 <Select
-                  value={formData.grade}
+                  value={formData.grade || undefined}
                   onValueChange={(value) => setFormData((prev) => ({ ...prev, grade: value }))}
                 >
                   <SelectTrigger>
@@ -347,11 +346,26 @@ export default function NewExamPage() {
                       }`}
                     onClick={() => toggleQuestion(question.id)}
                   >
-                    <Checkbox
-                      checked={selectedQuestions.includes(question.id)}
-                      onCheckedChange={() => toggleQuestion(question.id)}
-                      className="mt-1"
-                    />
+                    <div className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
+                      selectedQuestions.includes(question.id)
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-muted-foreground/30'
+                    }`}>
+                      {selectedQuestions.includes(question.id) && (
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-3 w-3"
+                        >
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      )}
+                    </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-medium">{question.title}</p>
                       <p className="text-sm text-muted-foreground line-clamp-2">
