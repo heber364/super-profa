@@ -36,10 +36,10 @@ export default function NewExamPage() {
     grade: '',
     description: '',
     instructions: '',
-    school_name: '',
-    teacher_name: '',
-    class_name: '',
-    exam_date: '',
+    schoolName: '',
+    teacherName: '',
+    className: '',
+    examDate: '',
   })
 
   useEffect(() => {
@@ -47,11 +47,11 @@ export default function NewExamPage() {
     getProfileAction().then(({ data }) => {
       if (data) {
         setProfileClasses(data.classes || [])
-        setProfileSubjects(data.favorite_subjects || [])
+        setProfileSubjects(data.favoriteSubjects || [])
         setFormData(prev => ({
           ...prev,
-          school_name: prev.school_name || data.school_name || '',
-          subject: prev.subject || (data.favorite_subjects?.length === 1 ? data.favorite_subjects[0] : ''),
+          schoolName: prev.schoolName || data.schoolName || '',
+          subject: prev.subject || (data.favoriteSubjects?.length === 1 ? data.favoriteSubjects[0] : ''),
           grade: prev.grade || (data.classes?.length === 1 ? data.classes[0] : '')
         }))
       }
@@ -120,10 +120,10 @@ export default function NewExamPage() {
       grade: formData.grade,
       description: formData.description || null,
       instructions: formData.instructions || null,
-      school_name: formData.school_name || null,
-      teacher_name: formData.teacher_name || null,
-      class_name: formData.class_name || null,
-      exam_date: formData.exam_date || null,
+      schoolName: formData.schoolName || null,
+      teacherName: formData.teacherName || null,
+      className: formData.className || null,
+      examDate: formData.examDate || null,
     }
 
     startTransition(async () => {
@@ -177,8 +177,8 @@ export default function NewExamPage() {
                 <Input
                   id="exam_date"
                   type="date"
-                  value={formData.exam_date}
-                  onChange={(e) => setFormData({ ...formData, exam_date: e.target.value })}
+                  value={formData.examDate}
+                  onChange={(e) => setFormData({ ...formData, examDate: e.target.value })}
                 />
               </div>
             </div>
@@ -228,8 +228,8 @@ export default function NewExamPage() {
                 <Input
                   id="school_name"
                   placeholder="Ex: Escola Municipal..."
-                  value={formData.school_name}
-                  onChange={(e) => setFormData({ ...formData, school_name: e.target.value })}
+                  value={formData.schoolName}
+                  onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })}
                 />
               </div>
               <div className="space-y-2">
@@ -237,8 +237,8 @@ export default function NewExamPage() {
                 <Input
                   id="teacher_name"
                   placeholder="Ex: Maria Silva"
-                  value={formData.teacher_name}
-                  onChange={(e) => setFormData({ ...formData, teacher_name: e.target.value })}
+                  value={formData.teacherName}
+                  onChange={(e) => setFormData({ ...formData, teacherName: e.target.value })}
                 />
               </div>
               <div className="space-y-2">
@@ -246,8 +246,8 @@ export default function NewExamPage() {
                 <Input
                   id="class_name"
                   placeholder="Ex: 3º A"
-                  value={formData.class_name}
-                  onChange={(e) => setFormData({ ...formData, class_name: e.target.value })}
+                  value={formData.className}
+                  onChange={(e) => setFormData({ ...formData, className: e.target.value })}
                 />
               </div>
             </div>
@@ -374,11 +374,10 @@ export default function NewExamPage() {
                       }`}
                     onClick={() => toggleQuestion(question.id)}
                   >
-                    <div className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
-                      selectedQuestions.includes(question.id)
+                    <div className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${selectedQuestions.includes(question.id)
                         ? 'border-primary bg-primary text-primary-foreground'
                         : 'border-muted-foreground/30'
-                    }`}>
+                      }`}>
                       {selectedQuestions.includes(question.id) && (
                         <svg
                           xmlns="http://www.w3.org/2000/svg"

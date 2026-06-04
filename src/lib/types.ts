@@ -4,7 +4,7 @@ export type Grade = '1º ano' | '2º ano' | '3º ano' | '4º ano' | '5º ano'
 
 export interface Question {
   id: string
-  user_id: string
+  userId: string
   title: string
   content: string
   type: QuestionType
@@ -13,38 +13,38 @@ export interface Question {
   topic?: string
   difficulty?: Difficulty
   options?: string[]
-  correct_answer?: string
-  created_at: Date | string
-  updated_at: Date | string
+  correctAnswer?: string
+  createdAt: Date | string
+  updatedAt: Date | string
 }
 
 export interface Exam {
   id: string
-  user_id: string
+  userId: string
   title: string
   subject: string
   grade: string
   description?: string
   instructions?: string
-  school_name?: string
-  teacher_name?: string
-  class_name?: string
-  exam_date?: Date | string | null
-  created_at: Date | string
-  updated_at: Date | string
+  schoolName?: string
+  teacherName?: string
+  className?: string
+  examDate?: Date | string | null
+  createdAt: Date | string
+  updatedAt: Date | string
 }
 
 export interface ExamQuestion {
   id: string
-  exam_id: string
-  question_id: string
-  order_index: number
+  examId: string
+  questionId: string
+  orderIndex: number
   points: number
   question?: Question
 }
 
 export interface ExamWithQuestions extends Exam {
-  exam_questions: ExamQuestion[]
+  examQuestions: ExamQuestion[]
 }
 
 export const SUBJECTS = [

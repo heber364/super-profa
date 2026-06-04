@@ -8,24 +8,24 @@ import { redirect } from 'next/navigation'
 
 export default async function DashboardPage() {
   const session = await auth()
-  
+
   if (!session?.user) {
     redirect('/auth/login')
   }
-  
+
   const userId = session.user.id
 
   const questionsCount = await prisma.question.count({
-    where: { user_id: userId }
+    where: { userId: userId }
   })
 
   const examsCount = await prisma.exam.count({
-    where: { user_id: userId }
+    where: { userId: userId }
   })
 
   const recentQuestions = await prisma.question.findMany({
-    where: { user_id: userId },
-    orderBy: { created_at: 'desc' },
+    where: { userId: userId },
+    orderBy: { createdAt: 'desc' },
     take: 5
   })
 

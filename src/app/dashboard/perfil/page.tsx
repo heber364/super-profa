@@ -19,10 +19,10 @@ export default function ProfilePage() {
   const [logoFile, setLogoFile] = useState<File | null>(null)
 
   const [formData, setFormData] = useState({
-    school_name: '',
-    school_logo_url: '',
+    schoolName: '',
+    schoolLogoUrl: '',
     classes: [] as string[],
-    favorite_subjects: [] as string[],
+    favoriteSubjects: [] as string[],
   })
 
   useEffect(() => {
@@ -38,10 +38,10 @@ export default function ProfilePage() {
         }
       } else if (data) {
         setFormData({
-          school_name: data.school_name || '',
-          school_logo_url: data.school_logo_url || '',
+          schoolName: data.schoolName || '',
+          schoolLogoUrl: data.schoolLogoUrl || '',
           classes: data.classes || [],
-          favorite_subjects: data.favorite_subjects || [],
+          favoriteSubjects: data.favoriteSubjects || [],
         })
       }
     } catch (err) {
@@ -63,9 +63,9 @@ export default function ProfilePage() {
   const toggleSubject = (subject: string) => {
     setFormData(prev => ({
       ...prev,
-      favorite_subjects: prev.favorite_subjects.includes(subject)
-        ? prev.favorite_subjects.filter(s => s !== subject)
-        : [...prev.favorite_subjects, subject]
+      favoriteSubjects: prev.favoriteSubjects.includes(subject)
+        ? prev.favoriteSubjects.filter(s => s !== subject)
+        : [...prev.favoriteSubjects, subject]
     }))
   }
 
@@ -75,12 +75,12 @@ export default function ProfilePage() {
 
     setLogoFile(file)
     const objectUrl = URL.createObjectURL(file)
-    setFormData(prev => ({ ...prev, school_logo_url: objectUrl }))
+    setFormData(prev => ({ ...prev, schoolLogoUrl: objectUrl }))
   }
 
   const removeLogo = () => {
     setLogoFile(null)
-    setFormData(prev => ({ ...prev, school_logo_url: '' }))
+    setFormData(prev => ({ ...prev, schoolLogoUrl: '' }))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -88,7 +88,7 @@ export default function ProfilePage() {
     setSaving(true)
     setError('')
 
-    let finalLogoUrl = formData.school_logo_url
+    let finalLogoUrl = formData.schoolLogoUrl
 
     if (logoFile) {
       try {
@@ -110,7 +110,7 @@ export default function ProfilePage() {
 
     const result = await updateProfileAction({
       ...formData,
-      school_logo_url: finalLogoUrl
+      schoolLogoUrl: finalLogoUrl
     })
 
     if (result?.error) {
@@ -119,7 +119,7 @@ export default function ProfilePage() {
     } else {
       toast.success('Perfil salvo com sucesso!')
       setLogoFile(null) // reseta o arquivo após salvar
-      setFormData(prev => ({ ...prev, school_logo_url: finalLogoUrl }))
+      setFormData(prev => ({ ...prev, schoolLogoUrl: finalLogoUrl }))
     }
 
     setSaving(false)
@@ -159,19 +159,19 @@ export default function ProfilePage() {
               <Input
                 id="school_name"
                 placeholder="Ex: Escola Municipal..."
-                value={formData.school_name}
-                onChange={(e) => setFormData({ ...formData, school_name: e.target.value })}
+                value={formData.schoolName}
+                onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })}
               />
             </div>
 
             <div className="space-y-2">
               <Label>Logo da Escola</Label>
               <div className="flex items-center gap-4">
-                {formData.school_logo_url ? (
+                {formData.schoolLogoUrl ? (
                   <div className="relative h-24 w-24 rounded-md border bg-muted flex items-center justify-center p-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={formData.school_logo_url}
+                      src={formData.schoolLogoUrl}
                       alt="Logo da escola"
                       className="max-h-full max-w-full object-contain"
                     />
@@ -208,7 +208,7 @@ export default function ProfilePage() {
                     htmlFor="logo-upload"
                     className="cursor-pointer inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-9 px-4 py-2"
                   >
-                    {uploadingLogo ? 'Enviando...' : formData.school_logo_url ? 'Trocar Logo' : 'Enviar Logo'}
+                    {uploadingLogo ? 'Enviando...' : formData.schoolLogoUrl ? 'Trocar Logo' : 'Enviar Logo'}
                   </Label>
                   <p className="text-xs text-muted-foreground mt-2">
                     Formatos suportados: PNG, JPG. Essa imagem será adicionada ao gerar a prova em PDF.
@@ -250,7 +250,7 @@ export default function ProfilePage() {
               <Label>Disciplinas Favoritas</Label>
               <div className="flex flex-wrap gap-2">
                 {SUBJECTS.map((subject) => {
-                  const isSelected = formData.favorite_subjects.includes(subject)
+                  const isSelected = formData.favoriteSubjects.includes(subject)
                   return (
                     <Badge
                       key={subject}

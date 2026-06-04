@@ -10,7 +10,7 @@ export async function getExamAction(id: string) {
 
   try {
     const exam = await prisma.exam.findUnique({
-      where: { id, user_id: session.user.id },
+      where: { id, userId: session.user.id },
       include: {
         examQuestions: {
           include: {
@@ -20,7 +20,16 @@ export async function getExamAction(id: string) {
       }
     })
     if (!exam) return { error: 'Prova não encontrada' }
-    return { data: exam }
+    
+    const serializedExam = {
+      ...exam,
+      examQuestions: exam.examQuestions.map(eq => ({
+        ...eq,
+        points: Number(eq.points)
+      }))
+    }
+    
+    return { data: serializedExam }
   } catch (error: any) {
     return { error: 'Erro ao buscar prova' }
   }
@@ -30,18 +39,18 @@ export async function createExamAction(examData: any, selectedQuestions: string[
   const session = await auth()
   if (!session?.user) return { error: 'Usuário não autenticado' }
 
-  if (examData.exam_date === "") examData.exam_date = null
-  if (examData.exam_date) examData.exam_date = new Date(examData.exam_date)
+  if (examData.examDate === "") examData.examDate = null
+  if (examData.examDate) examData.examDate = new Date(examData.examDate)
 
   try {
     const exam = await prisma.exam.create({
       data: {
-        user_id: session.user.id,
+        userId: session.user.id,
         ...examData,
         examQuestions: {
           create: selectedQuestions.map((questionId, index) => ({
-            question_id: questionId,
-            order_index: index + 1,
+            questionId: questionId,
+            orderIndex: index + 1,
             points: 1.0
           }))
         }
@@ -58,12 +67,12 @@ export async function updateExamAction(examId: string, examData: any, selectedQu
   const session = await auth()
   if (!session?.user) return { error: 'Usuário não autenticado' }
 
-  if (examData.exam_date === "") examData.exam_date = null
-  if (examData.exam_date) examData.exam_date = new Date(examData.exam_date)
+  if (examData.examDate === "") examData.examDate = null
+  if (examData.examDate) examData.examDate = new Date(examData.examDate)
 
   try {
     await prisma.examQuestion.deleteMany({
-      where: { exam_id: examId }
+      where: { examId: examId }
     })
 
     await prisma.exam.update({
@@ -72,8 +81,8 @@ export async function updateExamAction(examId: string, examData: any, selectedQu
         ...examData,
         examQuestions: {
           create: selectedQuestions.map((questionId, index) => ({
-            question_id: questionId,
-            order_index: index + 1,
+            questionId: questionId,
+            orderIndex: index + 1,
             points: 1.0
           }))
         }
@@ -94,7 +103,7 @@ export async function deleteExamAction(examId: string) {
 
   try {
     await prisma.examQuestion.deleteMany({
-      where: { exam_id: examId }
+      where: { examId: examId }
     })
     
     await prisma.exam.delete({

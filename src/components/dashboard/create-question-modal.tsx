@@ -30,12 +30,12 @@ export function CreateQuestionModal({ onSuccess, children }: CreateQuestionModal
       getProfileAction().then(({ data }) => {
         if (data) {
           setProfileClasses(data.classes || [])
-          setProfileSubjects(data.favorite_subjects || [])
+          setProfileSubjects(data.favoriteSubjects || [])
           
           // Pre-selecionar se houver apenas uma opção
           setFormData(prev => ({
             ...prev,
-            subject: prev.subject || (data.favorite_subjects?.length === 1 ? data.favorite_subjects[0] : ''),
+            subject: prev.subject || (data.favoriteSubjects?.length === 1 ? data.favoriteSubjects[0] : ''),
             grade: prev.grade || (data.classes?.length === 1 ? data.classes[0] : '')
           }))
         }
@@ -55,7 +55,7 @@ export function CreateQuestionModal({ onSuccess, children }: CreateQuestionModal
     topic: '',
     difficulty: 'medium',
     options: ['', '', '', ''],
-    correct_answer: '',
+    correctAnswer: '',
   })
 
   const resetForm = () => {
@@ -68,7 +68,7 @@ export function CreateQuestionModal({ onSuccess, children }: CreateQuestionModal
       topic: '',
       difficulty: 'medium',
       options: ['', '', '', ''],
-      correct_answer: '',
+      correctAnswer: '',
     })
     setError('')
   }
@@ -86,7 +86,7 @@ export function CreateQuestionModal({ onSuccess, children }: CreateQuestionModal
       topic: formData.topic || null,
       difficulty: formData.difficulty,
       options: formData.type === 'multiple_choice' ? formData.options.filter(o => o.trim()) : null,
-      correct_answer: formData.correct_answer || null,
+      correctAnswer: formData.correctAnswer || null,
     }
 
     startTransition(async () => {
@@ -94,7 +94,7 @@ export function CreateQuestionModal({ onSuccess, children }: CreateQuestionModal
       if (result?.error) {
         setError(result.error)
       } else if (result?.question) {
-        onSuccess(result.question)
+        onSuccess(result.question as unknown as Question)
         setOpen(false)
         resetForm()
       }
@@ -296,8 +296,8 @@ export function CreateQuestionModal({ onSuccess, children }: CreateQuestionModal
               <div className="space-y-2">
                 <Label>Resposta Correta</Label>
                 <Select
-                  value={formData.correct_answer || undefined}
-                  onValueChange={(value) => setFormData({ ...formData, correct_answer: value })}
+                  value={formData.correctAnswer || undefined}
+                  onValueChange={(value) => setFormData({ ...formData, correctAnswer: value })}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a resposta" />
@@ -318,8 +318,8 @@ export function CreateQuestionModal({ onSuccess, children }: CreateQuestionModal
                 <Input
                   id="correct_answer"
                   placeholder={formData.type === 'multiple_choice' ? 'Ex: A' : 'Ex: resposta esperada'}
-                  value={formData.correct_answer}
-                  onChange={(e) => setFormData({ ...formData, correct_answer: e.target.value })}
+                  value={formData.correctAnswer}
+                  onChange={(e) => setFormData({ ...formData, correctAnswer: e.target.value })}
                 />
               </div>
             )}

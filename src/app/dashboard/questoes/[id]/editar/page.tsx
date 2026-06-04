@@ -34,7 +34,7 @@ export default function EditQuestionPage({
     topic: '',
     difficulty: 'medium',
     options: ['', '', '', ''],
-    correct_answer: '',
+    correctAnswer: '',
   })
 
   useEffect(() => {
@@ -57,7 +57,7 @@ export default function EditQuestionPage({
             topic: question.topic || '',
             difficulty: question.difficulty || 'medium',
             options: question.options as string[] || ['', '', '', ''],
-            correct_answer: question.correct_answer || '',
+            correctAnswer: question.correctAnswer || '',
           })
           setFetching(false)
         })
@@ -80,7 +80,7 @@ export default function EditQuestionPage({
       topic: formData.topic || null,
       difficulty: formData.difficulty,
       options: formData.type === 'multiple_choice' ? formData.options.filter(o => o.trim()) : null,
-      correct_answer: formData.correct_answer || null,
+      correctAnswer: formData.correctAnswer || null,
     }
 
     startTransition(async () => {
@@ -303,8 +303,8 @@ export default function EditQuestionPage({
               <div className="space-y-2">
                 <Label>Resposta Correta</Label>
                 <Select
-                  value={formData.correct_answer}
-                  onValueChange={(value) => setFormData({ ...formData, correct_answer: value })}
+                  value={formData.correctAnswer}
+                  onValueChange={(value) => setFormData({ ...formData, correctAnswer: value })}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a resposta" />
@@ -325,8 +325,8 @@ export default function EditQuestionPage({
                 <Input
                   id="correct_answer"
                   placeholder={formData.type === 'multiple_choice' ? 'Ex: A' : 'Ex: resposta esperada'}
-                  value={formData.correct_answer}
-                  onChange={(e) => setFormData({ ...formData, correct_answer: e.target.value })}
+                  value={formData.correctAnswer}
+                  onChange={(e) => setFormData({ ...formData, correctAnswer: e.target.value })}
                 />
               </div>
             )}

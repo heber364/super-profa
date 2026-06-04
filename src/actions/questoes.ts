@@ -10,8 +10,8 @@ export async function getQuestionsAction() {
 
   try {
     const questions = await prisma.question.findMany({
-      where: { user_id: session.user.id },
-      orderBy: { created_at: 'desc' }
+      where: { userId: session.user.id },
+      orderBy: { createdAt: 'desc' }
     })
     return { data: questions }
   } catch (error: any) {
@@ -25,7 +25,7 @@ export async function getQuestionAction(id: string) {
 
   try {
     const question = await prisma.question.findUnique({
-      where: { id, user_id: session.user.id }
+      where: { id, userId: session.user.id }
     })
     if (!question) return { error: 'Questão não encontrada' }
     return { data: question }
@@ -41,7 +41,7 @@ export async function createQuestionAction(formData: any) {
   try {
     const question = await prisma.question.create({
       data: {
-        user_id: session.user.id,
+        userId: session.user.id,
         ...formData
       }
     })

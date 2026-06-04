@@ -31,7 +31,7 @@ export default async function ExamDetailPage({
   }
 
   // Ordenar questões e serializar Decimal para Number
-  const sortedQuestions = exam.examQuestions?.sort((a: any, b: any) => a.order_index - b.order_index).map((eq: any) => ({
+  const sortedQuestions = exam.examQuestions?.sort((a: any, b: any) => a.orderIndex - b.orderIndex).map((eq: any) => ({
     ...eq,
     points: Number(eq.points)
   })) || []
@@ -54,7 +54,7 @@ export default async function ExamDetailPage({
         </Button>
         <div className="flex gap-2">
           {/* Note: O ExportButtons pode precisar de ajustes caso a estrutura do exam mude sutilmente (ex: exam_questions vs examQuestions) */}
-          <ExportButtons exam={{...safeExamData, exam_questions: sortedQuestions} as any} questions={sortedQuestions as any} />
+          <ExportButtons exam={{...safeExamData, examQuestions: sortedQuestions} as any} questions={sortedQuestions as any} />
           <Button asChild>
             <Link href={`/dashboard/provas/${exam.id}/editar`}>
               <Pencil className="mr-2 h-4 w-4" />

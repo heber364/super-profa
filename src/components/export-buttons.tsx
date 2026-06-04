@@ -13,7 +13,7 @@ import type { Exam, Question } from '@/lib/types'
 interface ExamQuestion {
   id: string
   question: Question
-  order_index: number
+  orderIndex: number
   points: number
 }
 
@@ -45,10 +45,10 @@ export function ExportButtons({ exam, questions }: ExportButtonsProps) {
       const children: any[] = []
 
       // Header - School name
-      if (exam.school_name) {
+      if (exam.schoolName) {
         children.push(
           new Paragraph({
-            children: [new TextRun({ text: exam.school_name, bold: true, size: 28 })],
+            children: [new TextRun({ text: exam.schoolName, bold: true, size: 28 })],
             alignment: AlignmentType.CENTER,
             spacing: { after: 100 },
           })
@@ -68,8 +68,8 @@ export function ExportButtons({ exam, questions }: ExportButtonsProps) {
       const infoLine = [
         exam.subject,
         exam.grade,
-        exam.class_name,
-        exam.exam_date ? `Data: ${formatDate(exam.exam_date)}` : '',
+        exam.className,
+        exam.examDate ? `Data: ${formatDate(exam.examDate as unknown as string)}` : '',
       ].filter(Boolean).join(' | ')
 
       children.push(
@@ -81,10 +81,10 @@ export function ExportButtons({ exam, questions }: ExportButtonsProps) {
       )
 
       // Teacher name
-      if (exam.teacher_name) {
+      if (exam.teacherName) {
         children.push(
           new Paragraph({
-            children: [new TextRun({ text: `Professor(a): ${exam.teacher_name}`, size: 22 })],
+            children: [new TextRun({ text: `Professor(a): ${exam.teacherName}`, size: 22 })],
             alignment: AlignmentType.CENTER,
             spacing: { after: 300 },
           })
@@ -222,9 +222,9 @@ export function ExportButtons({ exam, questions }: ExportButtonsProps) {
       let logoHeight = 25
 
       console.log(profile)
-      if (profile?.school_logo_url) {
+      if (profile?.schoolLogoUrl) {
         try {
-          const res = await fetch(profile.school_logo_url)
+          const res = await fetch(profile.schoolLogoUrl)
           if (!res.ok) throw new Error(`Falha ao baixar imagem: ${res.status} ${res.statusText}`)
 
           const blob = await res.blob()
@@ -292,10 +292,10 @@ export function ExportButtons({ exam, questions }: ExportButtonsProps) {
       }
 
       // Header
-      if (exam.school_name) {
+      if (exam.schoolName) {
         pdf.setFontSize(14)
         pdf.setFont('helvetica', 'bold')
-        pdf.text(exam.school_name, pageWidth / 2, y, { align: 'center' })
+        pdf.text(exam.schoolName, pageWidth / 2, y, { align: 'center' })
         y += 8
       }
 
@@ -309,8 +309,8 @@ export function ExportButtons({ exam, questions }: ExportButtonsProps) {
       const infoLine = [
         exam.subject,
         exam.grade,
-        exam.class_name,
-        exam.exam_date ? `Data: ${formatDate(exam.exam_date)}` : '',
+        exam.className,
+        exam.examDate ? `Data: ${formatDate(exam.examDate as unknown as string)}` : '',
       ].filter(Boolean).join(' | ')
 
       pdf.setFontSize(11)
@@ -319,8 +319,8 @@ export function ExportButtons({ exam, questions }: ExportButtonsProps) {
       y += 6
 
       // Teacher
-      if (exam.teacher_name) {
-        pdf.text(`Professor(a): ${exam.teacher_name}`, pageWidth / 2, y, { align: 'center' })
+      if (exam.teacherName) {
+        pdf.text(`Professor(a): ${exam.teacherName}`, pageWidth / 2, y, { align: 'center' })
         y += 8
       }
 

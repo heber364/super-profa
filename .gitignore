@@ -13,3 +13,6 @@ node_modules
 
 # Temporary files/scripts
 test-db-buckets.mjs
+
+# User uploads
+public/logos/

@@ -3,7 +3,7 @@
 import { auth } from '@/auth'
 import prisma from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
-import { writeFile } from 'fs/promises'
+import { writeFile, mkdir } from 'fs/promises'
 import path from 'path'
 
 export async function getProfileAction() {
@@ -16,7 +16,7 @@ export async function getProfileAction() {
 
   try {
     const profile = await prisma.profile.findUnique({
-      where: { user_id: user.id }
+      where: { userId: user.id }
     })
 
     return { data: profile }
@@ -35,24 +35,31 @@ export async function updateProfileAction(profileData: any) {
 
   try {
     const existingProfile = await prisma.profile.findUnique({
-      where: { user_id: user.id },
+      where: { userId: user.id },
       select: { id: true }
     })
 
     if (existingProfile) {
       await prisma.profile.update({
-        where: { user_id: user.id },
+        where: { userId: user.id },
         data: {
           ...profileData,
-          updated_at: new Date()
+          updatedAt: new Date()
         }
       })
     } else {
       await prisma.profile.create({
         data: {
-          user_id: user.id,
+          userId: user.id,
           ...profileData
         }
+      })
+    }
+
+    if (profileData.schoolLogoUrl !== undefined) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { image: profileData.schoolLogoUrl || null }
       })
     }
 
@@ -84,6 +91,7 @@ export async function uploadLogoAction(formData: FormData) {
     const fileExt = file.name.split('.').pop()
     const fileName = `${Date.now()}-${Math.round(Math.random() * 1000)}.${fileExt}`
     const uploadDir = path.join(process.cwd(), 'public', 'logos')
+    await mkdir(uploadDir, { recursive: true })
     const filePath = path.join(uploadDir, fileName)
 
     await writeFile(filePath, buffer)

@@ -13,13 +13,13 @@ export default async function ExamsPage() {
   if (!session?.user) redirect('/auth/login')
 
   const exams = await prisma.exam.findMany({
-    where: { user_id: session.user.id },
+    where: { userId: session.user.id },
     include: {
       _count: {
         select: { examQuestions: true }
       }
     },
-    orderBy: { created_at: 'desc' }
+    orderBy: { createdAt: 'desc' }
   })
 
   const formatDate = (dateValue?: Date | null) => {
@@ -54,7 +54,7 @@ export default async function ExamsPage() {
                     <CardTitle className="text-lg">{exam.title}</CardTitle>
                     <CardDescription className="mt-1">
                       {exam.subject} - {exam.grade}
-                      {exam.class_name && ` | ${exam.class_name}`}
+                      {exam.className && ` | ${exam.className}`}
                     </CardDescription>
                   </div>
                   <div className="flex gap-2 shrink-0">
@@ -82,10 +82,10 @@ export default async function ExamsPage() {
                   <Badge variant="secondary">
                     {exam._count.examQuestions} questões
                   </Badge>
-                  {exam.exam_date && (
+                  {exam.examDate && (
                     <div className="flex items-center gap-1 text-sm text-muted-foreground">
                       <Calendar className="h-4 w-4" />
-                      {formatDate(exam.exam_date)}
+                      {formatDate(exam.examDate)}
                     </div>
                   )}
                 </div>

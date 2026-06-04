@@ -90,13 +90,13 @@ export default async function QuestionDetailPage({
                 {(question.options as string[]).map((option, index) => (
                   <li
                     key={index}
-                    className={`p-3 rounded-lg ${question.correct_answer?.toUpperCase() === String.fromCharCode(65 + index)
+                    className={`p-3 rounded-lg ${question.correctAnswer?.toUpperCase() === String.fromCharCode(65 + index)
                       ? 'bg-green-50 border border-green-200'
                       : 'bg-muted'
                       }`}
                   >
                     <span className="font-medium">{String.fromCharCode(65 + index)})</span> {option}
-                    {question.correct_answer?.toUpperCase() === String.fromCharCode(65 + index) && (
+                    {question.correctAnswer?.toUpperCase() === String.fromCharCode(65 + index) && (
                       <Badge className="ml-2 bg-green-100 text-green-800">Correta</Badge>
                     )}
                   </li>
@@ -105,24 +105,24 @@ export default async function QuestionDetailPage({
             </div>
           )}
 
-          {question.type === 'true_false' && question.correct_answer && (
+          {question.type === 'true_false' && question.correctAnswer && (
             <div>
               <h3 className="font-semibold mb-2">Resposta Correta</h3>
-              <Badge className="bg-green-100 text-green-800">{question.correct_answer}</Badge>
+              <Badge className="bg-green-100 text-green-800">{question.correctAnswer}</Badge>
             </div>
           )}
 
-          {question.type === 'fill_blank' && question.correct_answer && (
+          {question.type === 'fill_blank' && question.correctAnswer && (
             <div>
               <h3 className="font-semibold mb-2">Resposta Esperada</h3>
               <p className="p-3 bg-green-50 border border-green-200 rounded-lg">
-                {question.correct_answer}
+                {question.correctAnswer}
               </p>
             </div>
           )}
 
           <div className="pt-4 border-t text-sm text-muted-foreground">
-            Criada em: {new Date(question.created_at).toLocaleDateString('pt-BR', {
+            Criada em: {new Date(question.createdAt).toLocaleDateString('pt-BR', {
               day: '2-digit',
               month: 'long',
               year: 'numeric',

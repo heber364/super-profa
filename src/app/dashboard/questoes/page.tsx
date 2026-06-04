@@ -20,7 +20,7 @@ export default async function QuestionsPage({
 
   const params = await searchParams
 
-  const where: any = { user_id: session.user.id }
+  const where: any = { userId: session.user.id }
 
   if (params.subject) {
     where.subject = params.subject
@@ -40,7 +40,7 @@ export default async function QuestionsPage({
 
   const questions = await prisma.question.findMany({
     where,
-    orderBy: { created_at: 'desc' }
+    orderBy: { createdAt: 'desc' }
   })
 
   const getTypeLabel = (type: string) => {
