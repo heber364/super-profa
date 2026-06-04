@@ -14,13 +14,13 @@ Este projeto está configurado para permitir a execução de um banco de dados P
    ```bash
    docker compose up -d
    ```
-   Isso iniciará um container PostgreSQL na porta `5432` e criará automaticamente a extensão `uuid-ossp` necessária para as migrações do Prisma.
+   Isso iniciará um container PostgreSQL mapeado para a porta `5434` do host e criará automaticamente a extensão `uuid-ossp` necessária para as migrações do Prisma.
 
 2. **Configurar as variáveis de ambiente:**
-   No seu arquivo `.env`, altere as variáveis `DATABASE_URL` e `DIRECT_URL` para apontarem para o banco local:
+   No seu arquivo `.env`, altere as variáveis `DATABASE_URL` e `DIRECT_URL` para apontarem para o banco local na porta `5434`:
    ```env
-   DATABASE_URL="postgresql://postgres:postgres@localhost:5432/super_profa_local?schema=public"
-   DIRECT_URL="postgresql://postgres:postgres@localhost:5432/super_profa_local?schema=public"
+   DATABASE_URL="postgresql://postgres:postgres@localhost:5434/super_profa_local?schema=public"
+   DIRECT_URL="postgresql://postgres:postgres@localhost:5434/super_profa_local?schema=public"
    ```
 
 3. **Rodar as migrações do Prisma:**
