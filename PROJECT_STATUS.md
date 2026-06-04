@@ -48,14 +48,17 @@ Este documento serve como mapa e referência da arquitetura atual, stack tecnol�
 ### 📚 Banco de Questões (`/dashboard/questoes`)
 - [x] Listagem de Questões vinculadas ao usuário logado.
 - [x] Criação de diferentes tipos de questões (Múltipla escolha, Verdadeiro/Falso, etc).
+- [x] Filtro de Disciplina e Série integrado com o Perfil do Professor.
 - [x] Edição de questões.
 - [x] Exclusão de questões.
 
 ### 📝 Gerador de Provas (`/dashboard/provas`)
 - [x] Criação de Prova a partir de banco de questões (Relacionamento N:N via `ExamQuestion`).
-- [x] Reordenação e seleção de questões.
+- [x] Reordenação visual via Drag-and-Drop (dnd-kit) das questões da prova.
+- [x] Date Picker interativo (shadcn/ui + date-fns) para a data da prova.
+- [x] Filtros automáticos por Tipo, Disciplina e Série no banco de questões durante a criação.
 - [x] Inserção de descrição e instruções globais da prova.
-- [x] Edição de prova existente.
+- [x] Edição de prova existente com Drag-and-Drop.
 - [x] Visualização prévia da prova renderizada.
 - [x] Exportação para **PDF** (Mantendo logo da escola).
 - [x] Exportação para **Word (DOCX)**.

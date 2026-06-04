@@ -11,11 +11,75 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Calendar } from '@/components/ui/calendar'
+import { format } from 'date-fns'
+import { ptBR } from 'date-fns/locale/pt-BR'
+import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { SUBJECTS, GRADES, QUESTION_TYPES } from '@/lib/types'
 import type { Question } from '@/lib/types'
-import { Loader2, Search, GripVertical, X, Plus } from 'lucide-react'
+import { Loader2, Search, GripVertical, X, Plus, CalendarIcon } from 'lucide-react'
 import { CreateQuestionModal } from '@/components/dashboard/create-question-modal'
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+
+function SortableQuestionItem({ question, index, onRemove, getTypeLabel }: any) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+  } = useSortable({ id: question.id })
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  }
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="flex items-center gap-3 p-3 bg-muted rounded-lg"
+    >
+      <div {...attributes} {...listeners} className="cursor-grab hover:text-primary transition-colors p-1">
+        <GripVertical className="h-4 w-4 text-muted-foreground" />
+      </div>
+      <span className="font-medium text-sm w-6">{index + 1}.</span>
+      <div className="flex-1 min-w-0">
+        <p className="font-medium truncate">{question.title}</p>
+        <p className="text-sm text-muted-foreground">
+          {question.subject} - {getTypeLabel(question.type)}
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={() => onRemove(question.id)}
+      >
+        <X className="h-4 w-4" />
+      </Button>
+    </div>
+  )
+}
 
 export default function NewExamPage() {
   const [loading, setLoading] = useState(false)
@@ -25,6 +89,7 @@ export default function NewExamPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [filterSubject, setFilterSubject] = useState('all')
   const [filterGrade, setFilterGrade] = useState('all')
+  const [filterType, setFilterType] = useState('all')
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [profileClasses, setProfileClasses] = useState<string[]>([])
@@ -39,7 +104,7 @@ export default function NewExamPage() {
     schoolName: '',
     teacherName: '',
     className: '',
-    examDate: '',
+    examDate: undefined as Date | undefined,
   })
 
   useEffect(() => {
@@ -48,12 +113,19 @@ export default function NewExamPage() {
       if (data) {
         setProfileClasses(data.classes || [])
         setProfileSubjects(data.favoriteSubjects || [])
-        setFormData(prev => ({
-          ...prev,
-          schoolName: prev.schoolName || data.schoolName || '',
-          subject: prev.subject || (data.favoriteSubjects?.length === 1 ? data.favoriteSubjects[0] : ''),
-          grade: prev.grade || (data.classes?.length === 1 ? data.classes[0] : '')
-        }))
+        setFormData(prev => {
+          const subject = prev.subject || (data.favoriteSubjects?.length === 1 ? data.favoriteSubjects[0] : '')
+          const grade = prev.grade || (data.classes?.length === 1 ? data.classes[0] : '')
+          if (subject) setFilterSubject(subject)
+          if (grade) setFilterGrade(grade)
+          
+          return {
+            ...prev,
+            schoolName: prev.schoolName || data.schoolName || '',
+            subject,
+            grade
+          }
+        })
       }
     })
   }, [])
@@ -82,7 +154,8 @@ export default function NewExamPage() {
       q.content.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesSubject = filterSubject === 'all' || q.subject === filterSubject
     const matchesGrade = filterGrade === 'all' || q.grade === filterGrade
-    return matchesSearch && matchesSubject && matchesGrade
+    const matchesType = filterType === 'all' || q.type === filterType
+    return matchesSearch && matchesSubject && matchesGrade && matchesType
   })
 
   const toggleQuestion = (questionId: string) => {
@@ -95,6 +168,24 @@ export default function NewExamPage() {
 
   const removeQuestion = (questionId: string) => {
     setSelectedQuestions(prev => prev.filter(id => id !== questionId))
+  }
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  )
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event
+    if (over && active.id !== over.id) {
+      setSelectedQuestions((items) => {
+        const oldIndex = items.indexOf(active.id as string)
+        const newIndex = items.indexOf(over.id as string)
+        return arrayMove(items, oldIndex, newIndex)
+      })
+    }
   }
 
   const getSelectedQuestionObjects = () => {
@@ -174,12 +265,27 @@ export default function NewExamPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="exam_date">Data da Aplicação</Label>
-                <Input
-                  id="exam_date"
-                  type="date"
-                  value={formData.examDate}
-                  onChange={(e) => setFormData({ ...formData, examDate: e.target.value })}
-                />
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant={"outline"}
+                      className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !formData.examDate && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {formData.examDate ? format(formData.examDate, "dd 'de' MMMM 'de' yyyy", { locale: ptBR }) : <span>Selecione uma data</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <Calendar
+                      mode="single"
+                      selected={formData.examDate}
+                      onSelect={(date) => setFormData({ ...formData, examDate: date })}
+                    />
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
 
@@ -188,7 +294,10 @@ export default function NewExamPage() {
                 <Label htmlFor="subject">Disciplina *</Label>
                 <Select
                   value={formData.subject || undefined}
-                  onValueChange={(value) => setFormData((prev) => ({ ...prev, subject: value }))}
+                  onValueChange={(value) => {
+                    setFormData((prev) => ({ ...prev, subject: value }))
+                    setFilterSubject(value)
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a disciplina" />
@@ -206,7 +315,10 @@ export default function NewExamPage() {
                 <Label htmlFor="grade">Série *</Label>
                 <Select
                   value={formData.grade || undefined}
-                  onValueChange={(value) => setFormData((prev) => ({ ...prev, grade: value }))}
+                  onValueChange={(value) => {
+                    setFormData((prev) => ({ ...prev, grade: value }))
+                    setFilterGrade(value)
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a série" />
@@ -275,31 +387,28 @@ export default function NewExamPage() {
           </CardHeader>
           <CardContent>
             {selectedQuestions.length > 0 ? (
-              <div className="space-y-2">
-                {getSelectedQuestionObjects().map((question, index) => (
-                  <div
-                    key={question.id}
-                    className="flex items-center gap-3 p-3 bg-muted rounded-lg"
-                  >
-                    <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
-                    <span className="font-medium text-sm w-6">{index + 1}.</span>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">{question.title}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {question.subject} - {getTypeLabel(question.type)}
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeQuestion(question.id)}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
+              <DndContext 
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext 
+                  items={selectedQuestions}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="space-y-2">
+                    {getSelectedQuestionObjects().map((question, index) => (
+                      <SortableQuestionItem
+                        key={question.id}
+                        question={question}
+                        index={index}
+                        onRemove={removeQuestion}
+                        getTypeLabel={getTypeLabel}
+                      />
+                    ))}
                   </div>
-                ))}
-              </div>
+                </SortableContext>
+              </DndContext>
             ) : (
               <p className="text-center text-muted-foreground py-4">
                 Nenhuma questão selecionada. Selecione questões abaixo.
@@ -318,17 +427,22 @@ export default function NewExamPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {/* Filters */}
-            <div className="flex flex-col sm:flex-row gap-3">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar questões..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9"
-                />
+            <div className="flex flex-col sm:flex-row gap-3 items-end">
+              <div className="relative flex-1 w-full space-y-1">
+                <Label>Buscar</Label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Termo da questão..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-9"
+                  />
+                </div>
               </div>
-              <Select value={filterSubject} onValueChange={setFilterSubject}>
+              <div className="space-y-1 w-full sm:w-40 shrink-0">
+                <Label>Disciplina</Label>
+                <Select value={filterSubject} onValueChange={setFilterSubject}>
                 <SelectTrigger className="w-full sm:w-40">
                   <SelectValue placeholder="Disciplina" />
                 </SelectTrigger>
@@ -341,25 +455,50 @@ export default function NewExamPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={filterGrade} onValueChange={setFilterGrade}>
-                <SelectTrigger className="w-full sm:w-32">
-                  <SelectValue placeholder="Série" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas</SelectItem>
-                  {displayGrades.map((grade) => (
-                    <SelectItem key={grade} value={grade}>
-                      {grade}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <CreateQuestionModal onSuccess={handleNewQuestionCreated}>
+              </div>
+              
+              <div className="space-y-1 w-full sm:w-32 shrink-0">
+                <Label>Série</Label>
+                <Select value={filterGrade} onValueChange={setFilterGrade}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Série" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todas</SelectItem>
+                    {displayGrades.map((grade) => (
+                      <SelectItem key={grade} value={grade}>
+                        {grade}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div className="space-y-1 w-full sm:w-40 shrink-0">
+                <Label>Tipo de Questão</Label>
+                <Select value={filterType} onValueChange={setFilterType}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Tipo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos</SelectItem>
+                    {QUESTION_TYPES.map((type) => (
+                      <SelectItem key={type.value} value={type.value}>
+                        {type.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div className="mb-0">
+                <CreateQuestionModal onSuccess={handleNewQuestionCreated}>
                 <Button type="button" variant="default" className="w-full sm:w-auto shrink-0">
                   <Plus className="mr-2 h-4 w-4" />
                   Nova Questão
                 </Button>
               </CreateQuestionModal>
+              </div>
             </div>
 
             {/* Questions List */}
