@@ -57,3 +57,16 @@ model ExamQuestion {
   @@unique([exam_id, question_id])
   @@map("exam_questions")
 }
+
+model Profile {
+  id                String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  user_id           String   @unique @db.Uuid
+  school_name       String?
+  school_logo_url   String?
+  classes           String[] 
+  favorite_subjects String[] 
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("profiles")
+}

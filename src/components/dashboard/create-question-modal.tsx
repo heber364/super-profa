@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, useEffect } from 'react'
 import { createQuestionAction } from '@/actions/questoes'
+import { getProfileAction } from '@/actions/profile'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -21,6 +22,29 @@ export function CreateQuestionModal({ onSuccess, children }: CreateQuestionModal
   const [open, setOpen] = useState(false)
   const [error, setError] = useState('')
   const [isPending, startTransition] = useTransition()
+  const [profileClasses, setProfileClasses] = useState<string[]>([])
+  const [profileSubjects, setProfileSubjects] = useState<string[]>([])
+
+  useEffect(() => {
+    if (open) {
+      getProfileAction().then(({ data }) => {
+        if (data) {
+          setProfileClasses(data.classes || [])
+          setProfileSubjects(data.favorite_subjects || [])
+          
+          // Pre-selecionar se houver apenas uma opção
+          setFormData(prev => ({
+            ...prev,
+            subject: prev.subject || (data.favorite_subjects?.length === 1 ? data.favorite_subjects[0] : ''),
+            grade: prev.grade || (data.classes?.length === 1 ? data.classes[0] : '')
+          }))
+        }
+      })
+    }
+  }, [open])
+
+  const displaySubjects = profileSubjects.length > 0 ? profileSubjects : SUBJECTS
+  const displayGrades = profileClasses.length > 0 ? profileClasses : GRADES
 
   const [formData, setFormData] = useState({
     title: '',
@@ -127,7 +151,7 @@ export function CreateQuestionModal({ onSuccess, children }: CreateQuestionModal
                     <SelectValue placeholder="Selecione a disciplina" />
                   </SelectTrigger>
                   <SelectContent>
-                    {SUBJECTS.map((subject) => (
+                    {displaySubjects.map((subject) => (
                       <SelectItem key={subject} value={subject}>
                         {subject}
                       </SelectItem>
@@ -146,7 +170,7 @@ export function CreateQuestionModal({ onSuccess, children }: CreateQuestionModal
                     <SelectValue placeholder="Selecione a série" />
                   </SelectTrigger>
                   <SelectContent>
-                    {GRADES.map((grade) => (
+                    {displayGrades.map((grade) => (
                       <SelectItem key={grade} value={grade}>
                         {grade}
                       </SelectItem>

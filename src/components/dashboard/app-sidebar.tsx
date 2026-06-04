@@ -14,7 +14,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
-import { BookOpen, FileText, Home, LogOut, PlusCircle } from 'lucide-react'
+import { BookOpen, FileText, Home, LogOut, PlusCircle, UserCircle } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -23,6 +23,7 @@ const navigation = [
   { name: 'Minhas Questões', href: '/dashboard/questoes', icon: FileText },
   { name: 'Minhas Provas', href: '/dashboard/provas', icon: BookOpen },
   { name: 'Nova Questão', href: '/dashboard/questoes/nova', icon: PlusCircle },
+  { name: 'Perfil', href: '/dashboard/perfil', icon: UserCircle },
 ]
 
 export function AppSidebar() {

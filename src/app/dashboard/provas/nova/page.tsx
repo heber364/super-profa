@@ -4,6 +4,7 @@ import { useState, useEffect, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { createExamAction } from '@/actions/provas'
+import { getProfileAction } from '@/actions/profile'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -27,6 +28,8 @@ export default function NewExamPage() {
   const router = useRouter()
   const supabase = createClient()
   const [isPending, startTransition] = useTransition()
+  const [profileClasses, setProfileClasses] = useState<string[]>([])
+  const [profileSubjects, setProfileSubjects] = useState<string[]>([])
 
   const [formData, setFormData] = useState({
     title: '',
@@ -42,7 +45,22 @@ export default function NewExamPage() {
 
   useEffect(() => {
     loadQuestions()
+    getProfileAction().then(({ data }) => {
+      if (data) {
+        setProfileClasses(data.classes || [])
+        setProfileSubjects(data.favorite_subjects || [])
+        setFormData(prev => ({
+          ...prev,
+          school_name: prev.school_name || data.school_name || '',
+          subject: prev.subject || (data.favorite_subjects?.length === 1 ? data.favorite_subjects[0] : ''),
+          grade: prev.grade || (data.classes?.length === 1 ? data.classes[0] : '')
+        }))
+      }
+    })
   }, [])
+
+  const displaySubjects = profileSubjects.length > 0 ? profileSubjects : SUBJECTS
+  const displayGrades = profileClasses.length > 0 ? profileClasses : GRADES
 
   const loadQuestions = async () => {
     const { data } = await supabase
@@ -180,7 +198,7 @@ export default function NewExamPage() {
                     <SelectValue placeholder="Selecione a disciplina" />
                   </SelectTrigger>
                   <SelectContent>
-                    {SUBJECTS.map((subject) => (
+                    {displaySubjects.map((subject) => (
                       <SelectItem key={subject} value={subject}>
                         {subject}
                       </SelectItem>
@@ -198,7 +216,7 @@ export default function NewExamPage() {
                     <SelectValue placeholder="Selecione a série" />
                   </SelectTrigger>
                   <SelectContent>
-                    {GRADES.map((grade) => (
+                    {displayGrades.map((grade) => (
                       <SelectItem key={grade} value={grade}>
                         {grade}
                       </SelectItem>
@@ -320,7 +338,7 @@ export default function NewExamPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todas</SelectItem>
-                  {SUBJECTS.map((subject) => (
+                  {displaySubjects.map((subject) => (
                     <SelectItem key={subject} value={subject}>
                       {subject}
                     </SelectItem>
@@ -333,7 +351,7 @@ export default function NewExamPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todas</SelectItem>
-                  {GRADES.map((grade) => (
+                  {displayGrades.map((grade) => (
                     <SelectItem key={grade} value={grade}>
                       {grade}
                     </SelectItem>

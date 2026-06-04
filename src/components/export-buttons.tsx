@@ -6,6 +6,8 @@ import { FileText, FileDown, Loader2 } from 'lucide-react'
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, BorderStyle } from 'docx'
 import { saveAs } from 'file-saver'
 import jsPDF from 'jspdf'
+import { getProfileAction } from '@/actions/profile'
+import { toast } from 'sonner'
 import type { Exam, Question } from '@/lib/types'
 
 interface ExamQuestion {
@@ -138,7 +140,7 @@ export function ExportButtons({ exam, questions }: ExportButtonsProps) {
 
         // Options for multiple choice
         if (q.type === 'multiple_choice' && q.options) {
-          ;(q.options as string[]).forEach((option, optIndex) => {
+          ; (q.options as string[]).forEach((option, optIndex) => {
             children.push(
               new Paragraph({
                 children: [
@@ -213,6 +215,34 @@ export function ExportButtons({ exam, questions }: ExportButtonsProps) {
     setLoadingPdf(true)
 
     try {
+      // Buscar perfil para pegar a logo
+      const { data: profile } = await getProfileAction()
+      let logoBase64: string | null = null
+      let logoWidth = 25
+      let logoHeight = 25
+
+      console.log(profile)
+      if (profile?.school_logo_url) {
+        try {
+          const res = await fetch(profile.school_logo_url)
+          if (!res.ok) throw new Error(`Falha ao baixar imagem: ${res.status} ${res.statusText}`)
+
+          const blob = await res.blob()
+          if (!blob.type.startsWith('image/')) {
+            throw new Error(`URL não retornou uma imagem válida. Tipo: ${blob.type}`)
+          }
+
+          logoBase64 = await new Promise<string>((resolve) => {
+            const reader = new FileReader()
+            reader.onloadend = () => resolve(reader.result as string)
+            reader.readAsDataURL(blob)
+          })
+        } catch (e: any) {
+          console.error("Failed to load logo for PDF", e)
+          toast.error("Aviso: A logo não pôde ser carregada. Detalhe: " + (e.message || 'Desconhecido'))
+        }
+      }
+
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
@@ -244,6 +274,21 @@ export function ExportButtons({ exam, questions }: ExportButtonsProps) {
           pdf.text(line, x, y)
           y += fontSize / 2 + 2
         })
+      }
+
+      // Logo
+      if (logoBase64) {
+        try {
+          // Tentar extrair o tipo da imagem (jpeg, png, etc) a partir do base64
+          const mimeType = logoBase64.match(/data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+).*,.*/)?.[1] || 'image/png'
+          const imageFormat = mimeType.split('/')[1].toUpperCase() === 'JPEG' ? 'JPEG' : 'PNG'
+
+          pdf.addImage(logoBase64, imageFormat, pageWidth / 2 - (logoWidth / 2), y, logoWidth, logoHeight)
+          y += logoHeight + 5
+        } catch (imgError) {
+          console.error("Erro ao adicionar logo no PDF:", imgError)
+          // Continua gerando o PDF mesmo se a logo falhar
+        }
       }
 
       // Header
@@ -319,7 +364,7 @@ export function ExportButtons({ exam, questions }: ExportButtonsProps) {
         const prefixWidth = pdf.getTextWidth(questionPrefix)
         pdf.setFont('helvetica', 'normal')
         const questionLines = pdf.splitTextToSize(q.content, contentWidth - prefixWidth - 5)
-        
+
         questionLines.forEach((line: string, lineIndex: number) => {
           if (lineIndex === 0) {
             pdf.text(line, margin + prefixWidth, y)
@@ -368,8 +413,10 @@ export function ExportButtons({ exam, questions }: ExportButtonsProps) {
       })
 
       pdf.save(`${exam.title.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`)
-    } catch (error) {
+      toast.success('PDF exportado com sucesso!')
+    } catch (error: any) {
       console.error('Erro ao exportar para PDF:', error)
+      toast.error('Erro ao exportar PDF: ' + (error.message || 'Erro desconhecido'))
     }
 
     setLoadingPdf(false)
