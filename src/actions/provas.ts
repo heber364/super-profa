@@ -1,105 +1,109 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
+import { auth } from '@/auth'
+import prisma from '@/lib/prisma'
 import { revalidatePath } from 'next/cache'
 
-export async function createExamAction(examData: any, selectedQuestions: string[]) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
-    return { error: 'Usuário não autenticado' }
-  }
+export async function getExamAction(id: string) {
+  const session = await auth()
+  if (!session?.user) return { error: 'Usuário não autenticado' }
 
-  const { data: exam, error: examError } = await supabase
-    .from('exams')
-    .insert({
-      user_id: user.id,
-      ...examData
+  try {
+    const exam = await prisma.exam.findUnique({
+      where: { id, user_id: session.user.id },
+      include: {
+        examQuestions: {
+          include: {
+            question: true
+          }
+        }
+      }
     })
-    .select()
-    .single()
-
-  if (examError) {
-    return { error: 'Erro ao criar prova: ' + examError.message }
+    if (!exam) return { error: 'Prova não encontrada' }
+    return { data: exam }
+  } catch (error: any) {
+    return { error: 'Erro ao buscar prova' }
   }
+}
 
-  const examQuestions = selectedQuestions.map((questionId, index) => ({
-    exam_id: exam.id,
-    question_id: questionId,
-    order_index: index + 1,
-    points: 1.0,
-  }))
+export async function createExamAction(examData: any, selectedQuestions: string[]) {
+  const session = await auth()
+  if (!session?.user) return { error: 'Usuário não autenticado' }
 
-  const { error: questionsError } = await supabase
-    .from('exam_questions')
-    .insert(examQuestions)
+  if (examData.exam_date === "") examData.exam_date = null
+  if (examData.exam_date) examData.exam_date = new Date(examData.exam_date)
 
-  if (questionsError) {
-    return { error: 'Erro ao adicionar questões: ' + questionsError.message }
+  try {
+    const exam = await prisma.exam.create({
+      data: {
+        user_id: session.user.id,
+        ...examData,
+        examQuestions: {
+          create: selectedQuestions.map((questionId, index) => ({
+            question_id: questionId,
+            order_index: index + 1,
+            points: 1.0
+          }))
+        }
+      }
+    })
+    revalidatePath('/dashboard/provas')
+    return { success: true, examId: exam.id }
+  } catch (error: any) {
+    return { error: 'Erro ao criar prova: ' + error.message }
   }
-
-  revalidatePath('/dashboard/provas')
-  return { success: true, examId: exam.id }
 }
 
 export async function updateExamAction(examId: string, examData: any, selectedQuestions: string[]) {
-  const supabase = await createClient()
+  const session = await auth()
+  if (!session?.user) return { error: 'Usuário não autenticado' }
 
-  const { error: examError } = await supabase
-    .from('exams')
-    .update({
-      ...examData,
-      updated_at: new Date().toISOString(),
+  if (examData.exam_date === "") examData.exam_date = null
+  if (examData.exam_date) examData.exam_date = new Date(examData.exam_date)
+
+  try {
+    await prisma.examQuestion.deleteMany({
+      where: { exam_id: examId }
     })
-    .eq('id', examId)
 
-  if (examError) {
-    return { error: 'Erro ao atualizar prova: ' + examError.message }
+    await prisma.exam.update({
+      where: { id: examId },
+      data: {
+        ...examData,
+        examQuestions: {
+          create: selectedQuestions.map((questionId, index) => ({
+            question_id: questionId,
+            order_index: index + 1,
+            points: 1.0
+          }))
+        }
+      }
+    })
+
+    revalidatePath(`/dashboard/provas/${examId}`)
+    revalidatePath('/dashboard/provas')
+    return { success: true }
+  } catch (error: any) {
+    return { error: 'Erro ao atualizar prova: ' + error.message }
   }
-
-  await supabase
-    .from('exam_questions')
-    .delete()
-    .eq('exam_id', examId)
-
-  const examQuestions = selectedQuestions.map((questionId, index) => ({
-    exam_id: examId,
-    question_id: questionId,
-    order_index: index,
-    points: 1.0,
-  }))
-
-  const { error: questionsError } = await supabase
-    .from('exam_questions')
-    .insert(examQuestions)
-
-  if (questionsError) {
-    return { error: 'Erro ao atualizar questões: ' + questionsError.message }
-  }
-
-  revalidatePath(`/dashboard/provas/${examId}`)
-  revalidatePath('/dashboard/provas')
-  return { success: true }
 }
 
 export async function deleteExamAction(examId: string) {
-  const supabase = await createClient()
+  const session = await auth()
+  if (!session?.user) return { error: 'Usuário não autenticado' }
 
-  await supabase
-    .from('exam_questions')
-    .delete()
-    .eq('exam_id', examId)
+  try {
+    await prisma.examQuestion.deleteMany({
+      where: { exam_id: examId }
+    })
+    
+    await prisma.exam.delete({
+      where: { id: examId }
+    })
 
-  const { error } = await supabase
-    .from('exams')
-    .delete()
-    .eq('id', examId)
-
-  if (error) {
+    revalidatePath('/dashboard/provas')
+    return { success: true }
+  } catch (error: any) {
     return { error: 'Erro ao excluir prova: ' + error.message }
   }
-
-  revalidatePath('/dashboard/provas')
-  return { success: true }
 }

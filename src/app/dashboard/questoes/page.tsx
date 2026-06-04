@@ -1,4 +1,5 @@
-import { createClient } from '@/lib/supabase/server'
+import { auth } from '@/auth'
+import prisma from '@/lib/prisma'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -7,40 +8,46 @@ import { PlusCircle, FileText, Search } from 'lucide-react'
 import { QuestionsFilter } from '@/components/questions-filter'
 import { DeleteQuestionButton } from '@/components/delete-question-button'
 import { QUESTION_TYPES } from '@/lib/types'
+import { redirect } from 'next/navigation'
 
 export default async function QuestionsPage({
   searchParams,
 }: {
   searchParams: Promise<{ subject?: string; grade?: string; type?: string; search?: string }>
 }) {
-  const params = await searchParams
-  const supabase = await createClient()
+  const session = await auth()
+  if (!session?.user) redirect('/auth/login')
 
-  let query = supabase
-    .from('questions')
-    .select('*')
-    .order('created_at', { ascending: false })
+  const params = await searchParams
+
+  const where: any = { user_id: session.user.id }
 
   if (params.subject) {
-    query = query.eq('subject', params.subject)
+    where.subject = params.subject
   }
   if (params.grade) {
-    query = query.eq('grade', params.grade)
+    where.grade = params.grade
   }
   if (params.type) {
-    query = query.eq('type', params.type)
+    where.type = params.type
   }
   if (params.search) {
-    query = query.or(`title.ilike.%${params.search}%,content.ilike.%${params.search}%`)
+    where.OR = [
+      { title: { contains: params.search, mode: 'insensitive' } },
+      { content: { contains: params.search, mode: 'insensitive' } }
+    ]
   }
 
-  const { data: questions } = await query
+  const questions = await prisma.question.findMany({
+    where,
+    orderBy: { created_at: 'desc' }
+  })
 
   const getTypeLabel = (type: string) => {
     return QUESTION_TYPES.find(t => t.value === type)?.label || type
   }
 
-  const getDifficultyColor = (difficulty?: string) => {
+  const getDifficultyColor = (difficulty?: string | null) => {
     switch (difficulty) {
       case 'easy': return 'bg-green-100 text-green-800'
       case 'medium': return 'bg-yellow-100 text-yellow-800'
@@ -49,7 +56,7 @@ export default async function QuestionsPage({
     }
   }
 
-  const getDifficultyLabel = (difficulty?: string) => {
+  const getDifficultyLabel = (difficulty?: string | null) => {
     switch (difficulty) {
       case 'easy': return 'Fácil'
       case 'medium': return 'Médio'

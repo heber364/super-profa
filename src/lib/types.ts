@@ -14,8 +14,8 @@ export interface Question {
   difficulty?: Difficulty
   options?: string[]
   correct_answer?: string
-  created_at: string
-  updated_at: string
+  created_at: Date | string
+  updated_at: Date | string
 }
 
 export interface Exam {
@@ -29,9 +29,9 @@ export interface Exam {
   school_name?: string
   teacher_name?: string
   class_name?: string
-  exam_date?: string
-  created_at: string
-  updated_at: string
+  exam_date?: Date | string | null
+  created_at: Date | string
+  updated_at: Date | string
 }
 
 export interface ExamQuestion {

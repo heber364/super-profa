@@ -1,8 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { getProfileAction, updateProfileAction } from '@/actions/profile'
+import { getProfileAction, updateProfileAction, uploadLogoAction } from '@/actions/profile'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -26,8 +25,6 @@ export default function ProfilePage() {
     favorite_subjects: [] as string[],
   })
 
-  const supabase = createClient()
-
   useEffect(() => {
     loadProfile()
   }, [])
@@ -35,7 +32,6 @@ export default function ProfilePage() {
   const loadProfile = async () => {
     try {
       const { data, error } = await getProfileAction()
-      console.log(data)
       if (error) {
         if (error !== 'Erro ao buscar perfil') {
           setError(error)
@@ -97,28 +93,18 @@ export default function ProfilePage() {
     if (logoFile) {
       try {
         setUploadingLogo(true)
-        const fileExt = logoFile.name.split('.').pop()
-        const fileName = `${Date.now()}-${Math.round(Math.random() * 1000)}.${fileExt}`
-        const filePath = `logos/${fileName}`
-
-        const { error: uploadError } = await supabase.storage
-          .from('logos')
-          .upload(filePath, logoFile, { contentType: logoFile.type })
-
-        if (uploadError) {
-          throw uploadError
-        }
-
-        const { data } = supabase.storage
-          .from('logos')
-          .getPublicUrl(filePath)
-
-        finalLogoUrl = data.publicUrl
+        const formDataFile = new FormData()
+        formDataFile.append('file', logoFile)
+        
+        const result = await uploadLogoAction(formDataFile)
+        if (result.error) throw new Error(result.error)
+        
+        finalLogoUrl = result.url || ''
       } catch (error: any) {
-        toast.error('Erro ao enviar logo: ' + error.message)
+        toast.error('Erro ao fazer upload da logo: ' + error.message)
         setSaving(false)
         setUploadingLogo(false)
-        return // Cancela o salvamento se o upload falhar
+        return
       }
     }
 
@@ -133,6 +119,7 @@ export default function ProfilePage() {
     } else {
       toast.success('Perfil salvo com sucesso!')
       setLogoFile(null) // reseta o arquivo após salvar
+      setFormData(prev => ({ ...prev, school_logo_url: finalLogoUrl }))
     }
 
     setSaving(false)

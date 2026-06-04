@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
-import { updateExamAction } from '@/actions/provas'
+import { updateExamAction, getExamAction } from '@/actions/provas'
+import { getQuestionsAction } from '@/actions/questoes'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -33,7 +33,6 @@ export default function EditExamPage({
   const [filterGrade, setFilterGrade] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const router = useRouter()
-  const supabase = createClient()
   const [isPending, startTransition] = useTransition()
 
   const [formData, setFormData] = useState({
@@ -50,17 +49,7 @@ export default function EditExamPage({
       setExamId(id)
 
       // Buscar dados da prova
-      const { data: exam, error: examError } = await supabase
-        .from('exams')
-        .select(`
-          *,
-          exam_questions(
-            *,
-            question:questions(*)
-          )
-        `)
-        .eq('id', id)
-        .single()
+      const { data: exam, error: examError } = await getExamAction(id)
 
       if (examError || !exam) {
         router.push('/dashboard/provas')
@@ -76,24 +65,21 @@ export default function EditExamPage({
       })
 
       // Ordenar e extrair questões
-      const sortedExamQuestions = exam.exam_questions?.sort((a: any, b: any) => a.order_index - b.order_index) || []
+      const sortedExamQuestions = exam.examQuestions?.sort((a: any, b: any) => a.order_index - b.order_index) || []
       setSelectedQuestions(sortedExamQuestions.map((eq: any) => eq.question))
 
       // Buscar todas as questões
-      const { data: allQuestions } = await supabase
-        .from('questions')
-        .select('*')
-        .order('created_at', { ascending: false })
+      const { data: allQuestions } = await getQuestionsAction()
 
       if (allQuestions) {
-        setQuestions(allQuestions)
+        setQuestions(allQuestions as unknown as Question[])
       }
 
       setFetching(false)
     }
 
     fetchData()
-  }, [params, router, supabase])
+  }, [params, router])
 
   const filteredQuestions = questions.filter((q) => {
     const matchSubject = !filterSubject || filterSubject === 'all' || q.subject === filterSubject

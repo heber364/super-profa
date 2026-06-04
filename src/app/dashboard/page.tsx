@@ -1,31 +1,35 @@
-import { createClient } from '@/lib/supabase/server'
+import { auth } from '@/auth'
+import prisma from '@/lib/prisma'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { FileText, BookOpen, PlusCircle, TrendingUp } from 'lucide-react'
+import { redirect } from 'next/navigation'
 
 export default async function DashboardPage() {
-  const supabase = await createClient()
+  const session = await auth()
+  
+  if (!session?.user) {
+    redirect('/auth/login')
+  }
+  
+  const userId = session.user.id
 
-  const { data: { user } } = await supabase.auth.getUser()
+  const questionsCount = await prisma.question.count({
+    where: { user_id: userId }
+  })
 
-  console.log(user);
+  const examsCount = await prisma.exam.count({
+    where: { user_id: userId }
+  })
 
-  const { count: questionsCount } = await supabase
-    .from('questions')
-    .select('*', { count: 'exact', head: true })
+  const recentQuestions = await prisma.question.findMany({
+    where: { user_id: userId },
+    orderBy: { created_at: 'desc' },
+    take: 5
+  })
 
-  const { count: examsCount } = await supabase
-    .from('exams')
-    .select('*', { count: 'exact', head: true })
-
-  const { data: recentQuestions } = await supabase
-    .from('questions')
-    .select('*')
-    .order('created_at', { ascending: false })
-    .limit(5)
-
-  const userName = user?.user_metadata?.name || 'Professor(a)'
+  const userName = session.user.name || 'Professor(a)'
 
   return (
     <div className="space-y-6">

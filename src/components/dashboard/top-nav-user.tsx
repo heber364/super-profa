@@ -1,9 +1,8 @@
-import { createClient } from '@/lib/supabase/server'
+import { auth } from '@/auth'
 
 export async function TopNavUser() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  const userName = user?.user_metadata?.name
+  const session = await auth()
+  const userName = session?.user?.name
 
   if (!userName) return null
 

@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import prisma from '@/lib/prisma'
 import { notFound } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -13,15 +13,12 @@ export default async function QuestionDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const supabase = await createClient()
+  
+  const question = await prisma.question.findUnique({
+    where: { id }
+  })
 
-  const { data: question, error } = await supabase
-    .from('questions')
-    .select('*')
-    .eq('id', id)
-    .single()
-
-  if (error || !question) {
+  if (!question) {
     notFound()
   }
 
@@ -29,7 +26,7 @@ export default async function QuestionDetailPage({
     return QUESTION_TYPES.find(t => t.value === type)?.label || type
   }
 
-  const getDifficultyColor = (difficulty?: string) => {
+  const getDifficultyColor = (difficulty?: string | null) => {
     switch (difficulty) {
       case 'easy': return 'bg-green-100 text-green-800'
       case 'medium': return 'bg-yellow-100 text-yellow-800'
@@ -38,7 +35,7 @@ export default async function QuestionDetailPage({
     }
   }
 
-  const getDifficultyLabel = (difficulty?: string) => {
+  const getDifficultyLabel = (difficulty?: string | null) => {
     switch (difficulty) {
       case 'easy': return 'Fácil'
       case 'medium': return 'Médio'

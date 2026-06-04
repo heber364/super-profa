@@ -1,10 +1,10 @@
-import { createClient } from '@/lib/supabase/server'
+import prisma from '@/lib/prisma'
 import { notFound } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
-import { ArrowLeft, Pencil, Download, FileText } from 'lucide-react'
+import { ArrowLeft, Pencil, FileText } from 'lucide-react'
 import { QUESTION_TYPES } from '@/lib/types'
 import { ExportButtons } from '@/components/export-buttons'
 
@@ -14,26 +14,30 @@ export default async function ExamDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const supabase = await createClient()
+  
+  const exam = await prisma.exam.findUnique({
+    where: { id },
+    include: {
+      examQuestions: {
+        include: {
+          question: true
+        }
+      }
+    }
+  })
 
-  const { data: exam, error } = await supabase
-    .from('exams')
-    .select(`
-      *,
-      exam_questions(
-        *,
-        question:questions(*)
-      )
-    `)
-    .eq('id', id)
-    .single()
-
-  if (error || !exam) {
+  if (!exam) {
     notFound()
   }
 
-  // Ordenar questões
-  const sortedQuestions = exam.exam_questions?.sort((a: any, b: any) => a.order_index - b.order_index) || []
+  // Ordenar questões e serializar Decimal para Number
+  const sortedQuestions = exam.examQuestions?.sort((a: any, b: any) => a.order_index - b.order_index).map((eq: any) => ({
+    ...eq,
+    points: Number(eq.points)
+  })) || []
+
+  // Remover examQuestions original para evitar erro de serialização do Decimal
+  const { examQuestions: originalExamQuestions, ...safeExamData } = exam
 
   const getTypeLabel = (type: string) => {
     return QUESTION_TYPES.find(t => t.value === type)?.label || type
@@ -49,7 +53,8 @@ export default async function ExamDetailPage({
           </Link>
         </Button>
         <div className="flex gap-2">
-          <ExportButtons exam={exam} questions={sortedQuestions} />
+          {/* Note: O ExportButtons pode precisar de ajustes caso a estrutura do exam mude sutilmente (ex: exam_questions vs examQuestions) */}
+          <ExportButtons exam={{...safeExamData, exam_questions: sortedQuestions} as any} questions={sortedQuestions as any} />
           <Button asChild>
             <Link href={`/dashboard/provas/${exam.id}/editar`}>
               <Pencil className="mr-2 h-4 w-4" />

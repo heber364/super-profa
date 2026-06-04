@@ -2,8 +2,7 @@
 
 import { useState, useEffect, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
-import { updateQuestionAction } from '@/actions/questoes'
+import { updateQuestionAction, getQuestionAction } from '@/actions/questoes'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -24,7 +23,6 @@ export default function EditQuestionPage({
   const [error, setError] = useState('')
   const [questionId, setQuestionId] = useState('')
   const router = useRouter()
-  const supabase = createClient()
   const [isPending, startTransition] = useTransition()
 
   const [formData, setFormData] = useState({
@@ -44,35 +42,30 @@ export default function EditQuestionPage({
       params.then(({ id }) => {
         setQuestionId(id)
 
-        supabase
-          .from('questions')
-          .select('*')
-          .eq('id', id)
-          .single()
-          .then(({ data: question, error }) => {
-            if (error || !question) {
-              router.push('/dashboard/questoes')
-              return
-            }
+        getQuestionAction(id).then(({ data: question, error }) => {
+          if (error || !question) {
+            router.push('/dashboard/questoes')
+            return
+          }
 
-            setFormData({
-              title: question.title,
-              content: question.content,
-              type: question.type as QuestionType,
-              subject: question.subject,
-              grade: question.grade,
-              topic: question.topic || '',
-              difficulty: question.difficulty || 'medium',
-              options: question.options || ['', '', '', ''],
-              correct_answer: question.correct_answer || '',
-            })
-            setFetching(false)
+          setFormData({
+            title: question.title,
+            content: question.content,
+            type: question.type as QuestionType,
+            subject: question.subject,
+            grade: question.grade,
+            topic: question.topic || '',
+            difficulty: question.difficulty || 'medium',
+            options: question.options as string[] || ['', '', '', ''],
+            correct_answer: question.correct_answer || '',
           })
+          setFetching(false)
+        })
       })
     }
 
     fetchQuestion()
-  }, [params, router, supabase])
+  }, [params, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

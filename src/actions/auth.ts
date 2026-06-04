@@ -1,53 +1,59 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
-import { revalidatePath } from 'next/cache'
+import { signIn, signOut } from '@/auth'
+import { AuthError } from 'next-auth'
+import prisma from '@/lib/prisma'
+import argon2 from 'argon2'
 import { redirect } from 'next/navigation'
 
 export async function loginAction(formData: FormData) {
-  const email = formData.get('email') as string
-  const password = formData.get('password') as string
-  const supabase = await createClient()
-
-  const { error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  })
-
-  if (error) {
-    return { error: 'Email ou senha incorretos' }
+  try {
+    await signIn('credentials', {
+      email: formData.get('email'),
+      password: formData.get('password'),
+      redirectTo: '/dashboard',
+    })
+  } catch (error) {
+    if (error instanceof AuthError) {
+      switch (error.type) {
+        case 'CredentialsSignin':
+          return { error: 'Email ou senha incorretos' }
+        default:
+          return { error: 'Ocorreu um erro ao fazer login' }
+      }
+    }
+    throw error // Re-throw para o Next.js gerenciar o redirect corretamente
   }
-
-  revalidatePath('/dashboard')
-  redirect('/dashboard')
 }
 
 export async function signUpAction(formData: FormData, origin: string) {
   const email = formData.get('email') as string
   const password = formData.get('password') as string
   const name = formData.get('name') as string
-  const supabase = await createClient()
 
-  const { error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? `${origin}/auth/callback`,
+  try {
+    const existingUser = await prisma.user.findUnique({ where: { email } })
+    if (existingUser) {
+      return { error: 'Este email já está em uso' }
+    }
+
+    const passwordHash = await argon2.hash(password)
+
+    await prisma.user.create({
       data: {
+        email,
         name,
+        passwordHash,
       },
-    },
-  })
-
-  if (error) {
-    return { error: error.message }
+    })
+  } catch (error) {
+    return { error: 'Ocorreu um erro ao criar a conta' }
   }
 
-  redirect('/auth/sign-up-success')
+  // Depois de criar a conta, redirecionamos para o login
+  redirect('/auth/login')
 }
 
 export async function logOutAction() {
-  const supabase = await createClient()
-  await supabase.auth.signOut()
-  redirect('/auth/login')
+  await signOut({ redirectTo: '/auth/login' })
 }

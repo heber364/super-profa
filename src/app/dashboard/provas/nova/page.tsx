@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
 import { createExamAction } from '@/actions/provas'
+import { getQuestionsAction } from '@/actions/questoes'
 import { getProfileAction } from '@/actions/profile'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -26,7 +26,6 @@ export default function NewExamPage() {
   const [filterSubject, setFilterSubject] = useState('all')
   const [filterGrade, setFilterGrade] = useState('all')
   const router = useRouter()
-  const supabase = createClient()
   const [isPending, startTransition] = useTransition()
   const [profileClasses, setProfileClasses] = useState<string[]>([])
   const [profileSubjects, setProfileSubjects] = useState<string[]>([])
@@ -63,13 +62,10 @@ export default function NewExamPage() {
   const displayGrades = profileClasses.length > 0 ? profileClasses : GRADES
 
   const loadQuestions = async () => {
-    const { data } = await supabase
-      .from('questions')
-      .select('*')
-      .order('created_at', { ascending: false })
+    const { data } = await getQuestionsAction()
 
     if (data) {
-      setQuestions(data)
+      setQuestions(data as unknown as Question[])
     }
   }
 

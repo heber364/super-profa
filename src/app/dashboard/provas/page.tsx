@@ -1,25 +1,30 @@
-import { createClient } from '@/lib/supabase/server'
+import { auth } from '@/auth'
+import prisma from '@/lib/prisma'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import Link from 'next/link'
 import { PlusCircle, BookOpen, Calendar, FileDown } from 'lucide-react'
 import { DeleteExamButton } from '@/components/delete-exam-button'
+import { redirect } from 'next/navigation'
 
 export default async function ExamsPage() {
-  const supabase = await createClient()
+  const session = await auth()
+  if (!session?.user) redirect('/auth/login')
 
-  const { data: exams } = await supabase
-    .from('exams')
-    .select(`
-      *,
-      exam_questions(count)
-    `)
-    .order('created_at', { ascending: false })
+  const exams = await prisma.exam.findMany({
+    where: { user_id: session.user.id },
+    include: {
+      _count: {
+        select: { examQuestions: true }
+      }
+    },
+    orderBy: { created_at: 'desc' }
+  })
 
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr) return null
-    return new Date(dateStr).toLocaleDateString('pt-BR')
+  const formatDate = (dateValue?: Date | null) => {
+    if (!dateValue) return null
+    return new Date(dateValue).toLocaleDateString('pt-BR')
   }
 
   return (
@@ -75,7 +80,7 @@ export default async function ExamsPage() {
                 )}
                 <div className="flex flex-wrap items-center gap-3">
                   <Badge variant="secondary">
-                    {exam.exam_questions?.[0]?.count || 0} questões
+                    {exam._count.examQuestions} questões
                   </Badge>
                   {exam.exam_date && (
                     <div className="flex items-center gap-1 text-sm text-muted-foreground">
